@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studigoo AI Ultimate</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: radial-gradient(circle at top, #1a1a2e, #0f0f1a);
+    color: white;
+}
+
+header {
+    text-align: center;
+    padding: 15px;
+    font-size: 26px;
+    font-weight: bold;
+}
+
+#chatbox {
+    height: 70vh;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.message {
+    margin: 10px 0;
+    max-width: 70%;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.user {
+    background: #00ffc8;
+    color: black;
+    margin-left: auto;
+}
+
+.bot {
+    background: #2c2c54;
+}
+
+#inputArea {
+    display: flex;
+    padding: 10px;
+    background: #111;
+}
+
+input {
+    flex: 1;
+    padding: 10px;
+    border: none;
+}
+
+button {
+    padding: 10px;
+    margin-left: 5px;
+    border: none;
+    cursor: pointer;
+}
+
+#sendBtn {
+    background: #00ffc8;
+}
+
+#micBtn {
+    background: #444;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<header>?? Studigoo AI Ultimate</header>
+
+<div id="chatbox"></div>
+
+<div id="inputArea">
+    <input type="text" id="userInput" placeholder="Ask anything...">
+    <button id="micBtn" onclick="startVoice()">??</button>
+    <button id="sendBtn" onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+
+// MEMORY
+let memory = JSON.parse(localStorage.getItem("chatMemory")) || [];
+
+function saveMemory() {
+    localStorage.setItem("chatMemory", JSON.stringify(memory));
+}
+
+function loadChat() {
+    let chatbox = document.getElementById("chatbox");
+    memory.forEach(msg => {
+        chatbox.innerHTML += `<div class="message ${msg.type}">${msg.text}</div>`;
+    });
+}
+window.onload = loadChat;
+
+// SEND MESSAGE
+function sendMessage() {
+    let input = document.getElementById("userInput").value;
+    if (!input.trim()) return;
+
+    addMessage(input, "user");
+
+    let typing = document.createElement("div");
+    typing.className = "message bot";
+    typing.innerHTML = "Typing...";
+    document.getElementById("chatbox").appendChild(typing);
+
+    setTimeout(() => {
+        typing.remove();
+        let response = getAIResponse(input.toLowerCase());
+        typeEffect(response);
+    }, 700);
+
+    document.getElementById("userInput").value = "";
+}
+
+// ADD MESSAGE
+function addMessage(text, type) {
+    let chatbox = document.getElementById("chatbox");
+    chatbox.innerHTML += `<div class="message ${type}">${text}</div>`;
+    chatbox.scrollTop = chatbox.scrollHeight;
+
+    memory.push({text, type});
+    saveMemory();
+}
+
+// TYPING EFFECT
+function typeEffect(text) {
+    let chatbox = document.getElementById("chatbox");
+    let div = document.createElement("div");
+    div.className = "message bot";
+    chatbox.appendChild(div);
+
+    let i = 0;
+    let interval = setInterval(() => {
+        div.innerHTML += text.charAt(i);
+        i++;
+        chatbox.scrollTop = chatbox.scrollHeight;
+
+        if (i >= text.length) {
+            clearInterval(interval);
+            memory.push({text, type:"bot"});
+            saveMemory();
+        }
+    }, 20);
+}
+
+// ?? MAIN AI BRAIN
+function function getAIResponse(input) {
+
+    // ?? HUMAN RESPONSE STYLE RANDOMIZER
+    function humanize(responses) {
+        return responses[Math.floor(Math.random() * responses.length)];
+    }
+
+    // ??? UNIT CONVERSION
+    let tempMatch = input.match(/(\d+)\s*(c|f)/);
+    if (tempMatch) {
+        let v = parseFloat(tempMatch[1]);
+        let u = tempMatch[2];
+
+        if (u === "c") return `${v}°C is about ${(v*9/5+32).toFixed(2)}°F`;
+        else return `${v}°F is about ${((v-32)*5/9).toFixed(2)}°C`;
+    }
+
+    // ?? MATH
+    if (/[\d\+\-\*\/\(\)]/.test(input)) {
+        try {
+            let result = eval(input.replace(/[^0-9+\-*/().]/g, ""));
+            return humanize([
+                `Alright, I calculated it ??\nAnswer = ${result}`,
+                `Let me solve that... ??\nResult: ${result}`,
+                `Quick math done ? ? ${result}`
+            ]);
+        } catch {
+            return "Hmm, that math looks tricky. Try again!";
+        }
+    }
+
+    // ?? TOPIC DATABASE (AUTO EXPANDS)
+    const knowledge = {
+        "photosynthesis": "Plants use sunlight, chlorophyll, water, and carbon dioxide to produce glucose and oxygen.",
+        "cell": "Cells are tiny units of life that perform all necessary biological functions.",
+        "electricity": "Electricity is the movement of electrons through a conductor.",
+        "motor": "Motors convert electrical energy into mechanical motion using magnetic fields.",
+        "ac": "Air conditioners remove heat from indoor air using refrigerant cycles.",
+        "submarine": "Submarines control floating and sinking using ballast tanks.",
+        "budding": "Budding is a type of asexual reproduction where a new organism grows from the parent.",
+        "rhizobium": "Rhizobium bacteria fix nitrogen in plant roots to help plants grow.",
+        "human reproduction": "It involves fusion of sperm and egg forming a zygote.",
+        "gravity": "Gravity is a force that pulls objects toward each other.",
+        "python": "Python is a powerful programming language used in AI and development."
+    };
+
+    // ?? DETECT TOPIC
+    for (let key in knowledge) {
+        if (input.includes(key)) {
+
+            // ?? HUMAN STYLE VARIATIONS
+            return humanize([
+                `Good question ??\n${knowledge[key]}`,
+                `Alright, here's a simple explanation:\n${knowledge[key]}`,
+                `Let me break it down for you ??\n${knowledge[key]}`,
+                `Easy way to understand it:\n${knowledge[key]}`
+            ]);
+        }
+    }
+
+    // ? HOW / WHY / DEFINE AI LOGIC
+    if (input.includes("how")) {
+        return humanize([
+            "It works step-by-step using scientific principles. Ask me more specifically and I’ll go deeper ??",
+            "Good thinking. The process involves multiple steps — want a detailed breakdown?",
+            "I can explain that deeper if you tell me the exact topic ??"
+        ]);
+    }
+
+    if (input.includes("why")) {
+        return humanize([
+            "That happens because of natural laws and scientific reasons ?",
+            "Interesting question. It usually depends on cause and effect in science.",
+            "There’s a reason behind it — want a deeper explanation?"
+        ]);
+    }
+
+    if (input.includes("define")) {
+        return humanize([
+            "Give me the exact term you want defined ??",
+            "Tell me the word and I’ll define it simply.",
+            "I can define it — just be more specific ??"
+        ]);
+    }
+
+    // ?? MEMORY FEELING
+    if (input.includes("remember")) {
+        return "Yeah, I can kinda remember things from our chat ??";
+    }
+
+    // ?? ADVANCED FALLBACK (FEELS SMART)
+    return humanize([
+        "Hmm… that's interesting ?? I think it relates to science or logic. Try asking in a more specific way!",
+        "I’m still learning that, but I can definitely try if you guide me a bit ??",
+        "That’s a smart question. Break it down a little and I’ll help better ??",
+        "I don’t fully know that yet… but I’m getting smarter every time ??"
+    ]);
+}(input) {
+
+    // ??? UNIT CONVERSION
+    let tempMatch = input.match(/(\d+)\s*(c|f)/);
+    if (tempMatch) {
+        let value = parseFloat(tempMatch[1]);
+        let unit = tempMatch[2];
+
+        if (unit === "c") {
+            let f = (value * 9/5) + 32;
+            return `${value}°C = ${f.toFixed(2)}°F`;
+        } else {
+            let c = (value - 32) * 5/9;
+            return `${value}°F = ${c.toFixed(2)}°C`;
+        }
+    }
+
+    // ?? MATH SOLVER
+    if (/[\d\+\-\*\/\(\)]/.test(input)) {
+        try {
+            let result = eval(input.replace(/[^0-9+\-*/().]/g, ""));
+            return "Answer: " + result;
+        } catch {
+            return "Couldn't solve that.";
+        }
+    }
+
+    // ?? DEFINE
+    if (input.startsWith("define")) {
+        if (input.includes("photosynthesis"))
+            return "Photosynthesis is how plants make food using sunlight, water, and carbon dioxide.";
+
+        if (input.includes("cell"))
+            return "A cell is the basic unit of life.";
+
+        if (input.includes("electricity"))
+            return "Electricity is the flow of electrons.";
+
+        return "Tell me what to define.";
+    }
+
+    // ? HOW DOES
+    if (input.includes("how does")) {
+
+        if (input.includes("photosynthesis"))
+            return "Plants use sunlight, chlorophyll, water, and CO2 to make glucose and oxygen.";
+
+        if (input.includes("motor"))
+            return "Motors use electricity and magnetic fields to create motion.";
+
+        if (input.includes("electricity"))
+            return "Electricity flows when electrons move due to voltage difference.";
+
+        if (input.includes("cell"))
+            return "Cells perform life processes using organelles.";
+
+        if (input.includes("budding"))
+            return "Budding is when a new organism grows from a parent body.";
+
+        if (input.includes("rhizobium"))
+            return "Rhizobium fixes nitrogen in plant roots.";
+
+        if (input.includes("ac"))
+            return "AC removes heat using refrigerant and cools air.";
+
+        if (input.includes("submarine"))
+            return "Submarines control buoyancy using water tanks.";
+
+        return "It works through a scientific process.";
+    }
+
+    // ?? WHY DOES
+    if (input.includes("why does")) {
+        if (input.includes("electricity"))
+            return "Because of voltage difference pushing electrons.";
+
+        if (input.includes("photosynthesis"))
+            return "To produce food and energy for plants.";
+
+        return "Due to natural scientific reasons.";
+    }
+
+    // ?? HUMAN REPRODUCTION
+    if (input.includes("human reproduction"))
+        return "Human reproduction occurs when sperm fertilizes an egg forming a zygote.";
+
+    // ?? ANIMALS
+    if (input.includes("lion"))
+        return "Lions give birth to cubs after ~110 days.";
+
+    if (input.includes("panda"))
+        return "Pandas give birth to small cubs, usually 1 or 2.";
+
+    if (input.includes("cheetah"))
+        return "Cheetahs give birth to litters of cubs.";
+
+    // ?? DEFAULT
+    return "?? Ask me using 'define', 'how does', 'why does', or try math & conversions!";
+}
+
+// ?? VOICE INPUT
+function startVoice() {
+    let recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "en-US";
+
+    recognition.onresult = function(event) {
+        document.getElementById("userInput").value = event.results[0][0].transcript;
+    };
+
+    recognition.start();
+}
+
+</script>
+
+</body>
+</html>
